@@ -57,7 +57,8 @@ def render(data: dict, *, base: dict | None = None, limit: int = 5, marker: bool
         out.append(f"**{t('md.top')}**")
         out.append("")
         for f in findings[:limit]:
-            worth = f" · {t('label.worth', drop=f'{f['worth']:.1f}')}" if f["worth"] >= 0.5 else ""
+            drop = f"{f['worth']:.1f}"
+            worth = f" · {t('label.worth', drop=drop)}" if f["worth"] >= 0.5 else ""
             fix = f" · {t('md.fixable')}" if f["fixable"] else ""
             where = ""
             if f["evidence"]:
