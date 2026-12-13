@@ -183,9 +183,45 @@ page makes few decisions. The template is the combination.
 - Deliberate non-goals: LLM calls, CI thresholds, DOM restructuring, browser
   rendering or pixel diffing, and code-error rules.
 
+## Media
+
+`docs/media/` holds what the README shows. `demo.tape` re-records the GIF from
+the repo root (`VHS_NO_SANDBOX=true vhs docs/media/demo.tape`, needs `ttyd` and
+a Chromium). The TUI PNGs are `app.save_screenshot()` SVGs rendered with
+Playwright. The before/after page is `slop_saas` compiled with Tailwind v4 (the
+case's CDN script cannot load offline) before and after `fix --apply`.
+
+**The archetype is seeded from the directory name.** A copy rewritten under
+another name (`demo/after`) gets a different system than the TUI screenshot of
+`slop_saas`. Keep the copy's directory named `slop_saas` so every picture shows
+the same archetype (Editorial, 88 → 21).
+
 ## Release checklist
 
 1. Bump `version` in `package.json`, `pyproject.toml` and
-   `src/aislopfixer/__init__.py` (all three must match).
-2. Update the "Current version" line in `README.md` and "Güncel sürüm" in `README.tr.md`.
-3. The owner tags and publishes. Never push tags or publish from a session.
+   `src/aislopfixer/__init__.py`, plus the "Current version" line in `README.md`
+   and "Güncel sürüm" in `README.tr.md`. `tests/test_cli.py::test_versions_agree`
+   fails until all five match.
+2. **The owner tags and publishes. Never push tags, create releases or publish
+   from a session.** For the owner:
+   - `git tag vX.Y.Z && git tag -f v1 && git push origin vX.Y.Z && git push -f origin v1`.
+     The README's Action example uses `@v1`, so the moving `v1` tag must follow
+     every 1.x release.
+   - PyPI: `python -m build && twine upload dist/*` (setuptools ≥ 77, SPDX license).
+   - npm: `npm publish` (`@mertsoylu/aislopfixer`, public). The `files` list
+     excludes bytecode; CI's `package` job checks the tarball.
+   - 1.0 is a breaking change from 0.7 (subcommands; a bare `aislopfixer <dir>`
+     still opens the TUI). The 0.7 code lives on the `legacy` branch.
+
+## Not verified yet
+
+Things 1.0 shipped without proving. Close one, then delete its line.
+
+- Installing from the real registries (`pipx install aislopfixer`, `npx
+  @mertsoylu/aislopfixer`). CI only installs from the checkout.
+- The Action through a `@v1` tag. CI only runs it as `uses: ./`.
+- The TUI by hand in a real Windows terminal (only the pilot tests and screenshots).
+- The rewrite's *visual* result anywhere but `slop_saas`. The field repos are
+  checked only by score, `class_only` and idempotence. Asymmetric grids can leave
+  a narrow column cramped (visible in the before/after picture).
+- `field.yml` has never run on GitHub. It has only been run locally.
