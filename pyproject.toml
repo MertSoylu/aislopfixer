@@ -4,22 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aislopfixer"
-version = "0.7.0"
-description = "Terminal TUI that measures how templated a web project's design is, and rewrites it onto a system of its own"
+version = "1.0.0"
+description = "Measure how template-like a web project's design is — and rewrite it onto a design system of its own. Offline, deterministic."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "mertsoylu" }]
-keywords = ["ai", "slop", "design", "design-system", "tailwind", "tui", "textual"]
+authors = [{ name = "Mert Soylu" }]
+keywords = ["ai-slop", "design", "design-system", "tailwind", "css", "tui", "textual", "lint", "landing-page"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Text Processing :: Markup :: HTML",
 ]
 dependencies = ["textual>=0.80"]
 
@@ -38,9 +41,9 @@ dev = ["pytest>=8", "pytest-asyncio>=0.23"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-aislopfixer = ["*.tcss"]
+aislopfixer = ["*.tcss", "tui/*.tcss"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", ".", "tests"]

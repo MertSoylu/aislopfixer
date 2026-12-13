@@ -1,15 +1,14 @@
 {
   "name": "@mertsoylu/aislopfixer",
-  "version": "0.7.0",
-  "description": "Terminal TUI that measures how templated a web project's design is, and rewrites it onto a system of its own (offline).",
+  "version": "1.0.0",
+  "description": "Measures how templated a web project's design is, then derives a design system of its own and rewrites the source onto it. Offline, deterministic.",
   "bin": {
     "aislopfixer": "bin/cli.js"
   },
   "scripts": {
-    "dev": "python -m aislopfixer ./bench/cases/slop_saas",
-    "dev:watch": "textual run --dev src/aislopfixer/app.py -- ./bench/cases/slop_saas",
+    "dev": "python -m aislopfixer score ./bench/cases/slop_saas",
     "bench": "python -m bench.run",
-    "prepack": "node scripts/clean.mjs"
+    "test": "python -m pytest -q"
   },
   "files": [
     "bin/",

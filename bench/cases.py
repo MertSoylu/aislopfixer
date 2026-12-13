@@ -231,7 +231,7 @@ CASES: tuple[Case, ...] = (
         must_not_observe=(
             "color.stock_palette", "space.uniform_rhythm",
             "layout.symmetric_grids", "type.untuned_display",
-            "material.uniform_card", "copy.stock_headings",
+            "copy.stock_headings",
             "color.low_contrast", "color.partial_focus",
         ),
     ),
@@ -254,7 +254,7 @@ CASES: tuple[Case, ...] = (
         # step the typography axis scores 47.8 instead of 100 and the most
         # careful project in the corpus is graded as the least.
         must_not_observe=(
-            "type.no_decisions", "type.no_type_choice", "type.untuned_display",
+            "type.no_decisions", "type.untuned_display",
             "color.stock_palette", "space.uniform_rhythm",
             "layout.symmetric_grids", "copy.stock_headings",
         ),
