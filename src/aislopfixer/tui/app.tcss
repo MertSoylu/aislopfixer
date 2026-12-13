@@ -1,0 +1,70 @@
+Screen {
+    background: #0f1115;
+    color: #e6e1d6;
+    scrollbar-color: #3a3f4b;
+    scrollbar-color-hover: #8b8f98;
+    scrollbar-color-active: #e8c547;
+    scrollbar-background: #161a20;
+    scrollbar-size-vertical: 1;
+}
+
+#scan {
+    align: center middle;
+    height: 1fr;
+}
+#scan > Static {
+    width: 100%;
+    content-align: center middle;
+    text-align: center;
+}
+#logo { margin-bottom: 1; }
+#spinner { height: 3; color: #e8c547; }
+
+#report, #fix { height: 1fr; }
+
+#left {
+    width: 62;
+    padding: 1 2;
+    border-right: solid #232833;
+}
+#right, #plan { padding: 1 2; }
+#score { width: auto; margin: 1 0 0 0; }
+#grade { margin-bottom: 1; }
+#verdict { margin-bottom: 1; color: #c9c4b8; }
+#axes { margin-bottom: 1; }
+#coverage { height: auto; }
+
+.title { margin-bottom: 1; }
+#findings {
+    height: 1fr;
+    min-height: 6;
+    border: round #232833;
+    background: #0f1115;
+}
+#findings:focus { border: round #e8c547; }
+#findings > .option-list--option-highlighted { background: #232833; }
+#detail-box {
+    height: 1fr;
+    border: round #232833;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+#system {
+    width: 52;
+    padding: 1 2;
+    border-right: solid #232833;
+}
+#axis-toggles { margin-bottom: 1; }
+#scores { height: 6; }
+#scores > Vertical { width: 16; }
+#scores > .arrow { width: 6; padding-top: 2; color: #8b8f98; }
+#plan-sample {
+    height: 1fr;
+    border: round #232833;
+    padding: 0 1;
+    margin-top: 1;
+}
+.caption { color: #8b8f98; }
+#plan-body { margin-top: 1; }
+#status { margin-top: 1; }

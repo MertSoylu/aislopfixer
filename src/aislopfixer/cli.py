@@ -55,6 +55,9 @@ def _parser() -> argparse.ArgumentParser:
     f.add_argument("--apply", action="store_true", help="write the rewrite (asks first)")
     f.add_argument("--yes", "-y", action="store_true", help="do not ask before writing")
 
+    ui = sub.add_parser("tui", help="open the interactive interface (the default for a bare directory)")
+    common(ui)
+
     u = sub.add_parser("undo", help="restore every file the last --apply changed")
     u.add_argument("path", nargs="?", default=".")
     return p
@@ -71,6 +74,33 @@ def _utf8_stdio() -> None:
                 pass
 
 
+COMMANDS = ("score", "fix", "undo", "badge", "brief", "tui")
+
+
+def _default_command(argv: list[str]) -> list[str]:
+    """``aislopfixer ./site`` opens the interface; so does a bare ``aislopfixer``
+    in a terminal. Anything else is left to argparse."""
+    positional = [a for a in argv if not a.startswith("-")]
+    if any(a in COMMANDS for a in positional):
+        return argv
+    if any(a in ("-h", "--help", "--version") for a in argv):
+        return argv
+    if positional and os.path.isdir(positional[0]):
+        return _insert_command(argv, "tui")
+    if not positional and sys.stdin.isatty() and sys.stdout.isatty():
+        return _insert_command(argv, "tui")
+    return argv
+
+
+def _insert_command(argv: list[str], cmd: str) -> list[str]:
+    out = list(argv)
+    i = 0
+    while i < len(out) and out[i].startswith("-"):
+        i += 2 if out[i] == "--lang" else 1
+    out.insert(i, cmd)
+    return out
+
+
 def _dir(path: str) -> Path | None:
     root = Path(path)
     if not root.is_dir():
@@ -82,6 +112,7 @@ def _dir(path: str) -> Path | None:
 def main(argv: list[str] | None = None) -> int:
     _utf8_stdio()
     argv = list(sys.argv[1:] if argv is None else argv)
+    argv = _default_command(argv)
     p = _parser()
     args = p.parse_args(argv)
     set_lang(args.lang)
@@ -94,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
         return _fix(args)
     if args.cmd == "undo":
         return _undo(args)
+    if args.cmd == "tui":
+        root = _dir(args.path)
+        if root is None:
+            return 2
+        from .tui.app import run
+        return run(str(root), tuple(args.pages))
     if args.cmd == "badge":
         return _badge(args)
     if args.cmd == "brief":
