@@ -195,3 +195,20 @@ def test_nonsense_detector():
     assert any("vs" in x for x in nonsense_of(["text-left", "text-right"]))
     assert any("repeats" in x for x in nonsense_of(["py-8", "md:py-8"]))
     assert nonsense_of(["text-ink", "hover:text-accent", "md:py-band-open", "py-band-dense"]) == []
+
+
+def test_accent_strong_is_darker_than_the_accent_on_every_hue():
+    """A light hue steps the accent down to clear contrast; the hover state
+    must still move, or `hover:bg-accent-strong` is a no-op."""
+    from aislopfixer.system import color as C
+    from aislopfixer.system.archetypes import ARCHETYPES
+    from aislopfixer.system.derive import _darker
+
+    for arch in ARCHETYPES:
+        for hue in range(0, 360, 15):
+            ramp = C.ramp(hue, arch.accent_chroma)
+            paper = C.neutral_ramp(arch.neutral_hue, arch.neutral_tint)[50]
+            accent = C.readable_on(paper, [ramp[600], ramp[700], ramp[800]], 4.5)
+            strong = _darker(ramp, accent)
+            assert strong != accent, (arch.key, hue)
+            assert C.contrast_ratio(paper, strong) > C.contrast_ratio(paper, accent), (arch.key, hue)
