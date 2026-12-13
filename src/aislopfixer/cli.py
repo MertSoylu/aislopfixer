@@ -31,6 +31,20 @@ def _parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("score", help="print the template score and what drives it")
     common(s)
+    fmt = s.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true", help="machine-readable report")
+    fmt.add_argument("--markdown", action="store_true", help="GitHub-flavoured markdown")
+    s.add_argument("-o", "--output", metavar="FILE", help="write to FILE instead of stdout")
+
+    b = sub.add_parser("badge", help="write an SVG badge with the score")
+    common(b)
+    b.add_argument("-o", "--output", metavar="FILE", default="aislopfixer-badge.svg",
+                   help="where to write the SVG (default: aislopfixer-badge.svg, '-' for stdout)")
+
+    br = sub.add_parser("brief", help="markdown brief for a person or a coding agent")
+    common(br)
+    br.add_argument("-o", "--output", metavar="FILE", help="write to FILE instead of stdout")
+    br.add_argument("--no-system", action="store_true", help="leave the derived system out")
 
     f = sub.add_parser("fix", help="derive a design system and preview (or apply) the rewrite")
     common(f)
@@ -80,7 +94,19 @@ def main(argv: list[str] | None = None) -> int:
         return _fix(args)
     if args.cmd == "undo":
         return _undo(args)
+    if args.cmd == "badge":
+        return _badge(args)
+    if args.cmd == "brief":
+        return _brief(args)
     return 2
+
+
+def _emit(text: str, output: str | None) -> None:
+    if not output or output == "-":
+        sys.stdout.write(text)
+        return
+    with open(output, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
 
 
 def _score(args) -> int:
@@ -91,7 +117,46 @@ def _score(args) -> int:
     if root is None:
         return 2
     report, project = scan(str(root), pages=tuple(args.pages))
-    sys.stdout.write(render(report, project.config.error, path=args.path))
+    if args.json:
+        import json
+
+        from .output.data import report_data
+        text = json.dumps(report_data(report, project.config.error), ensure_ascii=False, indent=2) + "\n"
+    elif args.markdown:
+        from .output.markdown import render_report
+        text = render_report(report, project.config.error)
+    else:
+        text = render(report, project.config.error, path=args.path)
+    _emit(text, args.output)
+    return 0
+
+
+def _badge(args) -> int:
+    from .engine.score import scan
+    from .output.badge import svg
+
+    root = _dir(args.path)
+    if root is None:
+        return 2
+    report, _ = scan(str(root), pages=tuple(args.pages))
+    _emit(svg(report), args.output)
+    if args.output != "-":
+        print(t("badge.written", path=args.output))
+        print(f"![{t('badge.label')}]({args.output})")
+    return 0
+
+
+def _brief(args) -> int:
+    from .engine.score import scan
+    from .output.brief import render
+    from .system.derive import derive
+
+    root = _dir(args.path)
+    if root is None:
+        return 2
+    report, project = scan(str(root), pages=tuple(args.pages))
+    system = None if args.no_system or not report.measured else derive(str(root), report)
+    _emit(render(report, system), args.output)
     return 0
 
 

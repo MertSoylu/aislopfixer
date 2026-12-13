@@ -45,3 +45,24 @@ jobs:
       - name: summary
         if: always()
         run: python -m bench.run --markdown >> "$GITHUB_STEP_SUMMARY" || true
+
+  action:
+    name: action (self-test)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: slop
+        uses: ./
+        with:
+          path: bench/cases/slop_saas
+          comment: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      - name: the score reached the outputs
+        env:
+          SCORE: ${{ steps.slop.outputs.score }}
+          GRADE: ${{ steps.slop.outputs.grade }}
+        run: |
+          echo "score=$SCORE grade=$GRADE"
+          python -c "import os,sys; sys.exit(0 if float(os.environ['SCORE']) > 70 and os.environ['GRADE'] == 'template' else 1)"
