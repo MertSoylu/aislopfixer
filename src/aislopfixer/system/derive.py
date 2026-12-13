@@ -110,6 +110,12 @@ def inherited_hue(report: Report) -> float | None:
     return hues[0]          # the palette is ordered by use: the most used wins
 
 
+def _darker(ramp: dict[int, str], chosen: str) -> str:
+    steps = sorted(ramp)
+    at = next(i for i, step in enumerate(steps) if ramp[step] == chosen)
+    return ramp[steps[min(at + 1, len(steps) - 1)]]
+
+
 def pick_archetype(seed: int, offset: int = 0) -> Archetype:
     mixed = seed ^ (seed >> 13)
     mixed = (mixed * 0x9E3779B1) & 0xFFFFFFFF
@@ -143,7 +149,10 @@ def derive(root: str, report: Report, *, archetype: str | None = None,
         "ink-muted": C.readable_on(paper, [neutral[700], neutral[800]], 4.5),
         "ink-faint": C.readable_on(paper, [neutral[500], neutral[600]], 3.0),
         "accent": accent_main,
-        "accent-strong": accent[800],
+        # One step darker than the accent actually chosen: a light hue can
+        # step the accent itself down to 800, and a fixed 800 made the hover
+        # state the same colour as the rest state.
+        "accent-strong": _darker(accent, accent_main),
         "accent-soft": accent[100],
         # Measured against the accent actually chosen, which may have stepped
         # down to 700 or 800 to clear its own contrast target.
