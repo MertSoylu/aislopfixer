@@ -56,6 +56,19 @@ _ramp("pink", "500=#ec4899 600=#db2777")
 _ramp("rose", "500=#f43f5e 600=#e11d48")
 _ramp("fuchsia", "500=#d946ef")
 STOCK_HEX.update({"#ffffff": "white", "#fff": "white", "#000000": "black", "#000": "black"})
+# Tailwind 1.x shipped a different gray, and starter configs still paste it in.
+for _shade, _hex in zip(("100", "200", "300", "400", "500", "600", "700", "800", "900"),
+                        ("#f7fafc", "#edf2f7", "#e2e8f0", "#cbd5e0", "#a0aec0", "#718096",
+                         "#4a5568", "#2d3748", "#1a202c")):
+    STOCK_HEX.setdefault(_hex, f"gray-{_shade}")
+
+
+def stock_hex(value: str) -> bool:
+    """A colour the framework itself ships, under whatever name."""
+    v = value.strip().lower()
+    if re.fullmatch(r"#[0-9a-f]{3}", v):
+        v = "#" + "".join(c * 2 for c in v[1:])
+    return v in STOCK_HEX
 
 # CSS property → (axis, normalized prop).
 PROPS: dict[str, tuple[Axis, str]] = {

@@ -186,3 +186,21 @@ def test_css_rules_media_and_custom_props():
     assert props == {"--ink": "#111"}
     assert any(r.selector == ".a" and r.media for r in rules)
     assert any(r.selector == ".b:hover" for r in rules)
+
+
+def test_restating_the_framework_is_not_a_decision():
+    from aislopfixer.engine.parse.theme import read_config
+    theme = Theme()
+    read_config("""module.exports = { theme: {
+        fontSize: { xl: '1.25rem', '6xl': '4rem' },
+        extend: { colors: { primary: { 500: '#4f46e5' }, gray: { 100: '#f7fafc' }, brand: '#c2410c' } } } }""",
+        theme, "tailwind.config.js")
+    assert decode("text-xl", theme).origin is Origin.DEFAULT        # the stock 1.25rem, restated
+    assert decode("text-6xl", theme).origin is Origin.TOKEN         # 4rem is the project's own
+    assert decode("bg-primary-500", theme).origin is Origin.DEFAULT  # indigo-600 under a new name
+    assert decode("bg-gray-100", theme).origin is Origin.DEFAULT     # Tailwind 1's gray
+    assert decode("bg-brand", theme).origin is Origin.TOKEN
+
+
+def test_border_collapse_is_not_a_colour():
+    assert decode("border-collapse").axis is Axis.LAYOUT

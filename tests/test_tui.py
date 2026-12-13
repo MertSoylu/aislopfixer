@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 
+from textual.css.query import NoMatches
 from textual.widgets import Digits, OptionList, Static
 
 from aislopfixer.i18n import set_lang
@@ -15,18 +16,29 @@ SIZE = (150, 46)
 
 
 async def _until(pilot, predicate, tries: int = 200):
+    """Wait for `predicate`. A screen can be current before its children are
+    mounted, so a query that finds nothing yet is "not yet", not a failure."""
     for _ in range(tries):
         await pilot.pause(0.02)
-        if predicate():
-            return True
+        try:
+            if predicate():
+                return True
+        except NoMatches:
+            pass
     return False
+
+
+def _on(app, screen_type, widget: str = "#score") -> bool:
+    """`app` shows `screen_type` and the screen's widgets are in the DOM."""
+    screen = app.screen
+    return isinstance(screen, screen_type) and bool(screen.query(widget))
 
 
 async def test_report_shows_the_score():
     set_lang("en")
     app = SlopApp(case("slop_saas"))
     async with app.run_test(size=SIZE) as pilot:
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen))
+        assert await _until(pilot, lambda: _on(app, ReportScreen))
         screen = app.screen
         assert screen.query_one("#score", Digits).value == "88"
         options = screen.query_one("#findings", OptionList)
@@ -40,7 +52,7 @@ async def test_empty_folder_is_not_clean(tmp_path):
     set_lang("en")
     app = SlopApp(str(tmp_path))
     async with app.run_test(size=SIZE) as pilot:
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen))
+        assert await _until(pilot, lambda: _on(app, ReportScreen))
         assert app.screen.query_one("#score", Digits).value == "--"
 
 
@@ -48,7 +60,7 @@ async def test_language_toggle():
     set_lang("en")
     app = SlopApp(case("clean_studio"))
     async with app.run_test(size=SIZE) as pilot:
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen))
+        assert await _until(pilot, lambda: _on(app, ReportScreen))
         await pilot.press("l")
         assert await _until(pilot, lambda: "Tasarlanmış" in str(app.screen.query_one("#verdict", Static).render()))
     set_lang("en")
@@ -61,22 +73,22 @@ async def test_rewrite_apply_and_undo(tmp_path):
     original = (root / "index.html").read_bytes()
     app = SlopApp(str(root))
     async with app.run_test(size=SIZE) as pilot:
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen))
+        assert await _until(pilot, lambda: _on(app, ReportScreen))
         await pilot.press("f")
-        assert await _until(pilot, lambda: isinstance(app.screen, FixScreen) and app.screen.pv is not None)
+        assert await _until(pilot, lambda: _on(app, FixScreen, "#score-after") and app.screen.pv is not None)
         fix = app.screen
         assert fix.query_one("#score-after", Digits).value == f"{fix.pv.after.template:.0f}"
         await pilot.press("a")                       # arms
         assert (root / "index.html").read_bytes() == original
         await pilot.press("a")                       # writes
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen)
+        assert await _until(pilot, lambda: _on(app, ReportScreen)
                             and app.screen.previous is not None)
         assert (root / "index.html").read_bytes() != original
         assert app.report.template < 40
         await pilot.press("f")
-        assert await _until(pilot, lambda: isinstance(app.screen, FixScreen) and app.screen.pv is not None)
+        assert await _until(pilot, lambda: _on(app, FixScreen, "#score-after") and app.screen.pv is not None)
         await pilot.press("u")
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen)
+        assert await _until(pilot, lambda: _on(app, ReportScreen)
                             and app.report.template > 80)
     assert (root / "index.html").read_bytes() == original
 
@@ -87,9 +99,9 @@ async def test_axis_toggle_limits_the_plan(tmp_path):
     shutil.copytree(CASES / "slop_saas", root)
     app = SlopApp(str(root))
     async with app.run_test(size=SIZE) as pilot:
-        assert await _until(pilot, lambda: isinstance(app.screen, ReportScreen))
+        assert await _until(pilot, lambda: _on(app, ReportScreen))
         await pilot.press("f")
-        assert await _until(pilot, lambda: isinstance(app.screen, FixScreen) and app.screen.pv is not None)
+        assert await _until(pilot, lambda: _on(app, FixScreen, "#score-after") and app.screen.pv is not None)
         fix = app.screen
         full = len(fix.pv.plan.class_edits)
         for key in "134567":                      # leave only colour on

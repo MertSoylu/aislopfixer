@@ -243,6 +243,20 @@ def _is_layout(doc: Document) -> bool:
     return stem in ("layout", "+layout", "_app", "_document")
 
 
+# Files a router treats specially that render no page of their own.
+_NOT_PAGES = frozenset({"opengraph-image", "twitter-image", "icon", "apple-icon", "manifest", "sitemap",
+                        "robots", "loading", "error", "global-error", "default", "route", "middleware"})
+
+
+def _framework_route(doc: Document) -> bool:
+    folder, stem = _stem(doc.path)
+    if stem in _NOT_PAGES:
+        return False
+    parts = folder.split("/")
+    return stem in ("page", "+page") or ("pages" in parts and not stem.startswith("_")
+                                         and "api" not in parts)
+
+
 def _route_kind(doc: Document) -> bool:
     folder, stem = _stem(doc.path)
     parts = folder.split("/")
@@ -292,11 +306,17 @@ def render_pages(project: Project, scope: tuple[str, ...] = ()) -> list[Page]:
                 hit = project.component(doc, el.tag)
                 if hit is not None and hit[1].path != doc.path:
                     used.add(hit[1].path)
+    # Where a router names its pages, only those (and plain HTML) are pages: an
+    # icon component nobody imports by name is not a page of the site.
+    routed = any(_framework_route(d) for d in project.markup)
     candidates = []
     for doc in project.markup:
-        if _is_layout(doc):
+        if _is_layout(doc) or _stem(doc.path)[1] in _NOT_PAGES:
             continue
-        if _route_kind(doc) or doc.path not in used:
+        if routed:
+            if _framework_route(doc) or doc.lang == "html":
+                candidates.append(doc)
+        elif _route_kind(doc) or doc.path not in used:
             candidates.append(doc)
     if scope:
         prefixes = tuple(s.strip("/") + "/" for s in scope)
