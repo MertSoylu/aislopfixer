@@ -13,8 +13,12 @@
   "files": [
     "bin/",
     "src/",
+    "!**/__pycache__",
+    "!**/*.pyc",
     "pyproject.toml",
     "README.md",
+    "README.tr.md",
+    "action.yml",
     "LICENSE"
   ],
   "engines": {

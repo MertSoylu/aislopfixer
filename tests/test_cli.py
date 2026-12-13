@@ -65,3 +65,20 @@ def test_fix_diff_to_file(tmp_path, capsys):
     patch = out.read_text(encoding="utf-8")
     html = patch.split("diff --git a/index.html")[1]
     assert "bg-paper" in html and "text-display" not in html
+
+
+def test_versions_agree():
+    """The three version strings and both README lines move together."""
+    import json
+    import pathlib
+    import re
+    import tomllib
+
+    import aislopfixer
+
+    root = pathlib.Path(__file__).resolve().parent.parent
+    v = aislopfixer.__version__
+    assert json.loads((root / "package.json").read_text("utf-8"))["version"] == v
+    assert tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"] == v
+    assert re.search(rf"Current version: {re.escape(v)}\b", (root / "README.md").read_text("utf-8"))
+    assert re.search(rf"Güncel sürüm: {re.escape(v)}\b", (root / "README.tr.md").read_text("utf-8"))
