@@ -53,7 +53,17 @@ class Discovery:
         self.skipped[reason] = self.skipped.get(reason, 0) + 1
 
 
-def _classify(name: str) -> tuple[str, str] | str:
+# The header of the token file the rewrite emits. That file *names* the system;
+# it is read for its theme keys, never as a document, so a project is credited
+# for the tokens it uses and not for the stylesheet that defines them.
+SYSTEM_MARKER = "aislopfixer: derived design system"
+
+
+def is_system_file(text: str) -> bool:
+    return SYSTEM_MARKER in text[:300]
+
+
+def classify(name: str) -> tuple[str, str] | str:
     low = name.lower()
     if low in CONFIG_NAMES:
         return "config", "js"
@@ -116,7 +126,7 @@ def discover(root: str, ignore: tuple[str, ...] = ()) -> Discovery:
             if any(fnmatch.fnmatch(rel, g) for g in ignore):
                 out.skip("ignored")
                 continue
-            kind = _classify(name)
+            kind = classify(name)
             if not kind:
                 continue
             if isinstance(kind, str):

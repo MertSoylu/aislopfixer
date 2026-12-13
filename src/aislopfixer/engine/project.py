@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass, field
 
 from .config import Config, load_config
-from .files import Discovery, SourceFile, discover
+from .files import Discovery, SourceFile, classify, discover, is_system_file
 from .model import ComponentDef, Decl, Document, Element
 from .parse import tailwind
 from .parse.classes import element_classes
@@ -49,6 +49,7 @@ class Project:
     skipped: dict[str, int] = field(default_factory=dict)
     config: Config = field(default_factory=Config)
     load_seconds: float = 0.0
+    system_values: set[str] = field(default_factory=set)    # values the tool's own token file defines
     _by_path: dict[str, Document] = field(default_factory=dict)
     _by_name: dict[str, list[tuple[ComponentDef, Document]]] = field(default_factory=dict)
 
@@ -204,9 +205,18 @@ def load(root: str, *, overrides: dict[str, str] | None = None,
     cfg = config if config is not None else load_config(root)
     found: Discovery = discover(root, cfg.ignore)
     if overrides:
+        known = set()
         for f in found.files:
+            known.add(f.path)
             if f.path in overrides:
                 f.text = overrides[f.path]
+        # A file that does not exist yet (the token stylesheet a rewrite would
+        # create) is read exactly as the next scan will read it.
+        for path in sorted(set(overrides) - known):
+            kind = classify(path.rsplit("/", 1)[-1])
+            if isinstance(kind, tuple) and overrides[path].strip():
+                found.files.append(SourceFile(path, os.path.join(root, path), kind[0], kind[1],
+                                              overrides[path]))
     name = os.path.basename(root.rstrip(os.sep)) or root
     project = Project(root=root, name=name, skipped=dict(found.skipped), config=cfg)
 
@@ -216,10 +226,13 @@ def load(root: str, *, overrides: dict[str, str] | None = None,
             read_config(f.text, project.theme, f.path)
         elif f.kind == "style" and "@theme" in f.text:
             read_theme_css(f.text, project.theme, f.path)
+            if is_system_file(f.text):
+                project.system_values.update(
+                    v.strip().lower() for v in re.findall(r"--[\w-]+:\s*([^;]+);", f.text))
 
     # 2. documents
     for f in found.files:
-        if f.kind == "config":
+        if f.kind == "config" or (f.kind == "style" and is_system_file(f.text)):
             continue
         doc = _parse_file(f, project)
         project.docs.append(doc)
