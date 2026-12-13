@@ -1,56 +1,57 @@
-"""Command-line entry point.
-
-One mode: the interactive TUI. The headless/CI surface (``--check``, JSON,
-SARIF, exit codes) is deliberately gone — this tool measures a design and
-proposes a replacement, and neither of those is a pass/fail gate a build should
-hang on. What a coding agent needs is exported from the report screen as a
-brief (``x``), which lands in ``.aislopfixer/brief.md`` and on the clipboard.
-"""
+"""Command line entry point."""
 
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
 
 from . import __version__
+from .i18n import LANGS, set_lang
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
         prog="aislopfixer",
-        description="Ölç ve düzelt: bir web projesinin tasarımı ne kadar şablon?",
-    )
-    parser.add_argument(
-        "path",
-        nargs="?",
-        default=None,
-        help="Taranacak proje klasörü (verilmezse arayüzde sorulur).",
-    )
-    parser.add_argument(
-        "--pages",
-        action="append",
-        metavar="YOL",
-        default=None,
-        help=(
-            "Depo içinde ölçülecek sitenin yolu, ör. `app/(marketing)`. "
-            "Ağacın tamamı yine okunur — bileşenler nerede dururlarsa dursunlar "
-            "çözülür — süzülen şey ölçümün neyi anlattığıdır. Birden çok kez "
-            "verilebilir; `.aislopfixer.toml` içindeki `pages` ile aynı iş."
-        ),
-    )
-    parser.add_argument(
-        "--version", action="version", version=f"aislopfixer {__version__}"
-    )
-    return parser
+        description="Measure how templated a web project's design is. Offline and deterministic.")
+    p.add_argument("--version", action="version", version=f"aislopfixer {__version__}")
+    p.add_argument("--lang", choices=LANGS, help="output language (default: en, or $AISLOPFIXER_LANG)")
+    sub = p.add_subparsers(dest="cmd")
+    s = sub.add_parser("score", help="print the template score of a project")
+    s.add_argument("path", nargs="?", default=".")
+    s.add_argument("--pages", action="append", default=[],
+                   help="measure only the site under this path (repeatable)")
+    return p
+
+
+def _utf8_stdio() -> None:
+    """A Windows pipe defaults to cp1252, which cannot print a bar or a ş."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-
-    from .app import AISlopFixerApp
-
-    AISlopFixerApp(initial_path=args.path, pages=args.pages).run()
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    _utf8_stdio()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    p = _parser()
+    args = p.parse_args(argv)
+    set_lang(args.lang)
+    if args.cmd is None:
+        p.print_help()
+        return 0
+    if args.cmd == "score":
+        from .engine.score import scan
+        from .output.text import render
+        root = Path(args.path)
+        if not root.is_dir():
+            print(f"aislopfixer: not a directory: {root}", file=sys.stderr)
+            return 2
+        report, project = scan(root, pages=tuple(args.pages))
+        sys.stdout.write(render(report, project.config.error))
+        return 0
+    return 2
