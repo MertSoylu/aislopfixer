@@ -7,7 +7,7 @@ from ..i18n import axis_label, t
 from . import explain
 
 
-def render(report: Report, config_error: str = "", limit: int = 8) -> str:
+def render(report: Report, config_error: str = "", limit: int = 8, path: str = ".") -> str:
     lines: list[str] = []
     name = report.name or report.root
     if not report.measured:
@@ -43,4 +43,7 @@ def render(report: Report, config_error: str = "", limit: int = 8) -> str:
                           rendered=c.rendered, rewritable=c.rewritable))
     for note in explain.notes(report, config_error):
         lines.append(f"  ! {note}")
+    if any(f.fixable for f in report.findings):
+        lines.append("")
+        lines.append("  " + t("hint.fix", path=path))
     return "\n".join(lines) + "\n"

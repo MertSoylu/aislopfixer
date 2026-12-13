@@ -84,7 +84,9 @@ def authored_palette(ctx: Context) -> list[str]:
         for value in ctx.project.theme.values.get("colors", {}).values():
             for m in _HEX.finditer(value):
                 seen[hex_of(m.group()) or m.group().lower()] += 1
-    return [h for h, _ in seen.most_common(24)]
+    # The tool's own token file is not the project's colour.
+    own = {hex_of(v) or v for v in ctx.project.system_values}
+    return [h for h, _ in seen.most_common(24) if h not in own]
 
 
 def measure(ctx: Context) -> Result:
