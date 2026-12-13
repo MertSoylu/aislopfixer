@@ -1,0 +1,24 @@
+name: field calibration
+
+# Clones fifteen public repositories and measures them. Upstream repositories
+# change, so this is not a pull request gate: it runs weekly and on demand,
+# and a row that drifts to the wrong side fails the run and shows up here.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  field:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: clone, measure, rewrite, verify
+        run: python -m bench.field --transform --no-write --check --summary "$GITHUB_STEP_SUMMARY"

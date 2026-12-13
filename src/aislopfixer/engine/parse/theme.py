@@ -51,6 +51,9 @@ class Theme:
     # section → {key: raw value}, for colour hues and for the derived system
     values: dict[str, dict[str, str]] = field(default_factory=dict)
     sources: list[str] = field(default_factory=list)
+    # colour keys whose value is a colour the framework already ships: a
+    # `primary` that is indigo under another name is still indigo
+    stock_alias: set[str] = field(default_factory=set)
 
     def __hash__(self) -> int:
         return id(self)
@@ -60,9 +63,15 @@ class Theme:
         if not props or not key:
             return
         key = key[:-8] if key.endswith("-DEFAULT") else key
+        self.values.setdefault(section, {})[key] = value
+        if _restates(section, props[0], key, value):
+            # Writing the framework's own value under the framework's own key
+            # (or a shipped colour under a new name) is not a decision.
+            if props[0] == "color":
+                self.stock_alias.add(key)
+            return
         for p in props:
             self.keys.setdefault(p, set()).add(key)
-        self.values.setdefault(section, {})[key] = value
 
     def defines(self, prop: str, key: str) -> bool:
         if _CORNER.match(prop):
@@ -82,6 +91,16 @@ class Theme:
 
     def __bool__(self) -> bool:
         return bool(self.keys)
+
+
+def _restates(section: str, prop: str, key: str, value: str) -> bool:
+    from ..model import Axis
+    from .values import stock_hex, stock_key
+
+    first = value.strip().strip("[]").split(",")[0].strip().strip("'\"")
+    if prop == "color" or section in ("textColor", "backgroundColor", "borderColor"):
+        return stock_hex(first)
+    return stock_key(Axis.TYPE, prop, first) == key
 
 
 # ----------------------------------------------------------------- JS objects

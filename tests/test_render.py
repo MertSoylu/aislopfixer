@@ -103,3 +103,21 @@ def test_skipped_files_are_counted(make_project):
     project = load(root)
     assert project.skipped == {"template:.erb": 1, "prose:.md": 1, "minified": 1}
     assert [d.path for d in project.docs] == ["index.html"]
+
+
+def test_div_bands_beside_a_tagged_band(make_project):
+    """A hero in <header> and every other band in a <div> is still five bands."""
+    body = "".join(f'<div class="py-16"><h2>Band {i}</h2><p>Some words about band {i}.</p><a>More</a></div>'
+                   for i in range(4))
+    root = make_project({"index.html": f'<div><header class="py-24"><h1>Hi</h1><a>Go</a></header>{body}</div>'})
+    page = render_pages(load(root))[0]
+    assert len(page_bands(page)) == 5
+
+
+def test_a_router_names_the_pages(make_project):
+    root = make_project({
+        "app/page.tsx": "export default function P() { return <main><section><h1>Hi</h1></section></main>; }",
+        "app/opengraph-image.tsx": "export default function I() { return <div>og</div>; }",
+        "components/icons/arrow.tsx": "export default function Arrow() { return <svg><path/></svg>; }",
+    })
+    assert [p.path for p in render_pages(load(root))] == ["app/page.tsx"]

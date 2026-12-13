@@ -70,6 +70,7 @@ _static(Axis.LAYOUT, "text-align", "text-left text-center text-right text-justif
 _static(Axis.LAYOUT, "float", "float-right float-left float-none clear-both")
 _static(Axis.LAYOUT, "container", "container")
 _static(Axis.LAYOUT, "isolation", "isolate")
+_static(Axis.LAYOUT, "border-collapse", "border-collapse border-separate")
 _static(Axis.LAYOUT, "flex-direction", "flex-row flex-row-reverse flex-col flex-col-reverse")
 _static(Axis.LAYOUT, "flex-wrap", "flex-wrap flex-wrap-reverse flex-nowrap")
 _static(Axis.LAYOUT, "grid-flow", "grid-flow-row grid-flow-col grid-flow-dense")
@@ -372,6 +373,8 @@ def decode(cls: str, theme: Theme | None = None) -> Decl | None:
             return None
     if d is None or theme is None:
         return d
+    if d.axis is Axis.COLOR and d.origin is Origin.TOKEN and d.value.split("/")[0] in theme.stock_alias:
+        return replace(d, origin=Origin.DEFAULT)
     if d.axis is Axis.COLOR and d.prop == "color" and d.origin is Origin.TOKEN:
         if theme.defines("font-size", d.value):
             return Decl(Axis.TYPE, "font-size", d.value, Origin.TOKEN, d.variant, d.raw)

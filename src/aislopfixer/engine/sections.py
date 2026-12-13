@@ -68,10 +68,26 @@ def _is_band(n: Node) -> bool:
     return n.tag in BAND_TAGS
 
 
+_INLINE = frozenset({"a", "button", "span", "p", "img", "svg", "li", "label", "input", "br", "hr",
+                     "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "small", "code", "i", "b"})
+
+
 def bands_of(page: Page) -> list[Node]:
-    """The outermost bands of a page, list runs removed."""
+    """The outermost bands of a page, list runs removed.
+
+    A band is a band tag, or a block that sits *beside* one: a page that wraps
+    its hero in ``<header>`` and every other band in a ``<div>`` still has those
+    other bands, and reading only the tagged one hid most of the page.
+    """
+    below: dict[int, bool] = {}
+
+    def has_band(n: Node, depth: int = 0) -> bool:
+        key = id(n)
+        if key not in below:
+            below[key] = depth <= 10 and (_is_band(n) or any(has_band(c, depth + 1) for c in n.children))
+        return below[key]
+
     found: list[Node] = []
-    parents: dict[int, Node | None] = {}
 
     def visit(n: Node, depth: int) -> None:
         if depth > 10:
@@ -79,15 +95,33 @@ def bands_of(page: Page) -> list[Node]:
         if _is_band(n):
             found.append(n)
             return
+        if not has_band(n, depth):
+            return
         for c in n.children:
-            visit(c, depth + 1)
+            if has_band(c, depth + 1):
+                visit(c, depth + 1)
+            elif _substantial(c):
+                found.append(c)
 
     for r in page.roots:
         visit(r, 0)
-    _ = parents
     if not found:
         found = _implicit_bands(page)
     return _drop_lists(found)
+
+
+def _substantial(n: Node) -> bool:
+    """A block that reads as a band of its own: some structure and some content."""
+    if n.tag in _INLINE or n.tag[:1].isupper() or n.tag.startswith("#"):
+        return False
+    size = 0
+    heading = False
+    for d in n.walk():
+        size += 1
+        heading = heading or d.tag in _HEADINGS
+        if size >= 4 and heading:
+            return True
+    return size >= 8 and len(n.text_all(400).split()) >= 12
 
 
 def _implicit_bands(page: Page) -> list[Node]:
